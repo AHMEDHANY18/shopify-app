@@ -1,0 +1,45 @@
+api_version = "2026-07"
+
+[[extensions]]
+name = "Qumra Offsite Payment"
+type = "payments_extension"
+handle = "qumra-offsite"
+
+  [extensions.payment_session_url]
+  url = "/payments/sessions"
+
+  [extensions.refund_session_url]
+  url = "/payments/refunds"
+
+  [extensions.capture_session_url]
+  url = "/payments/captures"
+
+  [extensions.void_session_url]
+  url = "/payments/voids"
+
+  [extensions.confirmation_callback_url]
+  url = "/payments/confirm"
+
+  [extensions.merchant_label]
+  default = "Qumra"
+
+  [extensions.supported_countries]
+  countries = ["EG", "SA", "AE", "US", "GB"]
+
+  [extensions.supported_payment_methods]
+  payment_methods = ["card", "visa", "master"]
+
+  [extensions.supported_buyer_contexts]
+  buyer_contexts = [
+    { currency = "USD" },
+    { currency = "EUR" },
+    { currency = "EGP" },
+    { currency = "SAR" },
+    { currency = "AED" }
+  ]
+
+  [extensions.test_mode_available]
+  test_mode_available = true
+
+  [extensions.multiple_capture]
+  multiple_capture = false

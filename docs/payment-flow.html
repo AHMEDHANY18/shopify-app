@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Qumra Payment App — شرح كامل للـ Flow</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
+    line-height: 1.8;
+    color: #1f2937;
+    background: #f8fafc;
+  }
+  h1 { color: #0f172a; border-bottom: 3px solid #6366f1; padding-bottom: 8px; }
+  h2 { color: #1e40af; margin-top: 40px; padding-right: 12px; border-right: 4px solid #6366f1; }
+  h3 { color: #0e7490; margin-top: 24px; }
+  .card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 16px 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border-right: 4px solid #6366f1;
+  }
+  .warn {
+    background: #fef3c7;
+    border-right-color: #f59e0b;
+    padding: 14px 18px;
+  }
+  .success {
+    background: #d1fae5;
+    border-right-color: #10b981;
+    padding: 14px 18px;
+  }
+  .error {
+    background: #fee2e2;
+    border-right-color: #ef4444;
+    padding: 14px 18px;
+  }
+  .info {
+    background: #dbeafe;
+    border-right-color: #3b82f6;
+    padding: 14px 18px;
+  }
+  code {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: "Consolas", monospace;
+    font-size: 0.9em;
+    direction: ltr;
+    display: inline-block;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    direction: ltr;
+    text-align: left;
+    font-size: 0.85em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    background: white;
+  }
+  th, td {
+    border: 1px solid #e2e8f0;
+    padding: 12px;
+    text-align: right;
+  }
+  th { background: #6366f1; color: white; }
+  tr:nth-child(even) { background: #f8fafc; }
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: white;
+    padding: 14px 18px;
+    margin: 8px 0;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .step-num {
+    background: #6366f1;
+    color: white;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+  .arrow {
+    text-align: center;
+    color: #6366f1;
+    font-size: 28px;
+    margin: 4px 0;
+  }
+  .diagram {
+    background: white;
+    padding: 24px;
+    border-radius: 10px;
+    direction: ltr;
+    text-align: center;
+    font-family: monospace;
+    font-size: 0.85em;
+    white-space: pre;
+    overflow-x: auto;
+    line-height: 1.5;
+    color: #1f2937;
+  }
+  .role-box {
+    display: inline-block;
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin: 8px;
+    font-weight: bold;
+    color: white;
+    min-width: 140px;
+  }
+  .role-shopify { background: #5b8d3e; }
+  .role-app { background: #6366f1; }
+  .role-stripe { background: #635bff; }
+  .role-customer { background: #ec4899; }
+  .role-merchant { background: #f59e0b; }
+  details {
+    background: white;
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin: 8px 0;
+    border-right: 4px solid #6366f1;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: bold;
+    color: #1e40af;
+  }
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.85em;
+    margin: 0 4px;
+  }
+  .tag-get { background: #d1fae5; color: #065f46; }
+  .tag-post { background: #fee2e2; color: #991b1b; }
+  .toc {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin: 24px 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .toc a {
+    color: #6366f1;
+    text-decoration: none;
+    display: block;
+    padding: 4px 0;
+  }
+  .toc a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<h1>📘 Qumra Payment App — الشرح الكامل</h1>
+
+<p>دليل شامل لفهم كل تفاصيل ربط تطبيق دفع بين <b>Shopify</b> و <b>Stripe</b> — من تثبيت التطبيق على متجر، لحد إكمال أول عملية شراء.</p>
+
+<div class="toc">
+  <h3>📑 فهرس المحتويات</h3>
+  <a href="#actors">1. الأطراف اللي بتشترك في العملية</a>
+  <a href="#install">2. تثبيت التطبيق على متجر (OAuth)</a>
+  <a href="#credentials">3. الـ Credentials — مين بيبعت إيه ومخزّن فين</a>
+  <a href="#payment-flow">4. Flow الدفع الكامل خطوة بخطوة</a>
+  <a href="#endpoints">5. كل Endpoint بالتفصيل</a>
+  <a href="#verification">6. التحقق والأمان (HMAC + Webhook Signatures)</a>
+  <a href="#who-confirms">7. مين بيؤكد الـ Session؟</a>
+  <a href="#shopify-side">8. Shopify بتعمل إيه بالظبط</a>
+  <a href="#our-side">9. تطبيقنا بيعمل إيه</a>
+  <a href="#data-flow">10. الـ Data Flow وأين تُخزَّن المعلومات</a>
+  <a href="#prod-vs-dev">11. الفرق بين Development و Production</a>
+  <a href="#faq">12. أسئلة شائعة</a>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="actors">1️⃣ الأطراف اللي بتشترك في العملية</h2>
+
+<p>في 5 أطراف بيتعاملوا مع بعض. لازم تعرف دور كل واحد:</p>
+
+<div style="text-align: center;">
+  <div class="role-box role-customer">العميل<br>Customer</div>
+  <div class="role-box role-merchant">التاجر<br>Merchant</div>
+  <div class="role-box role-shopify">Shopify</div>
+  <div class="role-box role-app">تطبيقك<br>(Qumra App)</div>
+  <div class="role-box role-stripe">Stripe</div>
+</div>
+
+<table>
+  <tr>
+    <th>الطرف</th>
+    <th>دوره</th>
+    <th>عنده إيه</th>
+  </tr>
+  <tr>
+    <td><b>العميل</b></td>
+    <td>هو اللي بيشتري من المتجر ويدفع</td>
+    <td>كارت ائتماني</td>
+  </tr>
+  <tr>
+    <td><b>التاجر</b></td>
+    <td>عنده متجر Shopify وعايز يقبل مدفوعات</td>
+    <td>متجر Shopify + حساب فيه</td>
+  </tr>
+  <tr>
+    <td><b>Shopify</b></td>
+    <td>المنصة اللي عليها المتجر — بتدير الـ checkout والـ orders</td>
+    <td>Shopify Admin + APIs</td>
+  </tr>
+  <tr>
+    <td><b>تطبيقك (Qumra)</b></td>
+    <td>الوسيط — بياخد طلب الدفع من Shopify ويعمله في Stripe</td>
+    <td>كود + database + Stripe keys</td>
+  </tr>
+  <tr>
+    <td><b>Stripe</b></td>
+    <td>اللي بيتعامل فعلياً مع كارت العميل ويسحب الفلوس</td>
+    <td>Stripe account + Stripe API</td>
+  </tr>
+</table>
+
+<div class="info">
+  💡 <b>مهم:</b> تطبيقك <u>مش بيلمس كروت العميل</u>. Stripe بس هو اللي بيلمسها. تطبيقك بس بيقول لـ Stripe "اعمل دفع بكذا" وStripe بيتعامل مع الباقي.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="install">2️⃣ تثبيت التطبيق على متجر — Shopify OAuth</h2>
+
+<p>قبل أي حاجة، التاجر لازم <b>يثبّت التطبيق</b> على متجره. ده بيحصل عن طريق Shopify OAuth.</p>
+
+<div class="flow-step">
+  <div class="step-num">1</div>
+  <div>التاجر يدخل على Shopify App Store أو يفتح install link مباشر</div>
+</div>
+<div class="arrow">⬇</div>
+
+<div class="flow-step">
+  <div class="step-num">2</div>
+  <div>Shopify بيوريله صفحة <b>"Install Qumra"</b> فيها الـ permissions اللي التطبيق طالبها (مثلاً <code>write_products</code>)</div>
+</div>
+<div class="arrow">⬇</div>
+
+<div class="flow-step">
+  <div class="step-num">3</div>
+  <div>التاجر يدوس <b>Install</b></div>
+</div>
+<div class="arrow">⬇</div>
+
+<div class="flow-step">
+  <div class="step-num">4</div>
+  <div>Shopify بيرجّع التاجر لـ <b>تطبيقك</b> ومعاه <code>code</code> مؤقت</div>
+</div>
+<div class="arrow">⬇</div>
+
+<div class="flow-step">
+  <div class="step-num">5</div>
+  <div>تطبيقك يستبدل الـ <code>code</code> بـ <b>Access Token</b> دائم عن طريق Shopify API</div>
+</div>
+<div class="arrow">⬇</div>
+
+<div class="flow-step">
+  <div class="step-num">6</div>
+  <div>تطبيقك يخزّن الـ Access Token في الـ database (في جدول <code>Session</code>)</div>
+</div>
+
+<div class="success">
+  ✅ <b>دلوقتي تطبيقك يقدر يكلّم Shopify باسم المتجر ده — يقرأ orders، products، يبعت paymentSessionResolve، إلخ.</b>
+</div>
+
+<div class="info">
+  <b>📌 المكتبة اللي بتعمل ده تلقائياً:</b> <code>@shopify/shopify-app-react-router</code>
+  <br>
+  <b>الملف اللي بيشغّله:</b> <code>app/shopify.server.ts</code> + <code>app/routes/auth.$.tsx</code>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="credentials">3️⃣ Credentials — مين بيبعت إيه ومخزّن فين</h2>
+
+<table>
+  <tr>
+    <th>الـ Credential</th>
+    <th>مين اللي عنده</th>
+    <th>مخزّن فين</th>
+    <th>الاستخدام</th>
+  </tr>
+  <tr>
+    <td><code>SHOPIFY_API_KEY</code></td>
+    <td>تطبيقك</td>
+    <td><code>.env</code> / <code>shopify.app.toml</code></td>
+    <td>تعريف التطبيق لـ Shopify</td>
+  </tr>
+  <tr>
+    <td><code>SHOPIFY_API_SECRET</code></td>
+    <td>تطبيقك (سرّي)</td>
+    <td><code>.env</code></td>
+    <td>التحقق من HMAC على كل request جاي من Shopify</td>
+  </tr>
+  <tr>
+    <td><code>Shop Access Token</code></td>
+    <td>بيتولد لكل متجر مثبت التطبيق</td>
+    <td>جدول <code>Session</code> في database</td>
+    <td>الاتصال بـ Shopify GraphQL باسم المتجر</td>
+  </tr>
+  <tr>
+    <td><code>STRIPE_SECRET_KEY</code></td>
+    <td>تطبيقك (سرّي)</td>
+    <td><code>.env</code></td>
+    <td>كل عمليات Stripe (إنشاء Checkout، استرداد)</td>
+  </tr>
+  <tr>
+    <td><code>STRIPE_WEBHOOK_SECRET</code></td>
+    <td>تطبيقك (سرّي)</td>
+    <td><code>.env</code></td>
+    <td>التحقق من إن الـ webhook جاي فعلاً من Stripe</td>
+  </tr>
+</table>
+
+<div class="warn">
+  ⚠️ <b>التاجر بنفسه مش بيبعت أي credentials.</b> هو بس بيدوس <b>Install</b>، وShopify بتولّد Access Token تلقائياً لتطبيقك. التاجر ما عندوش Stripe account — Stripe account ده <b>بتاع تطبيقك</b>.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="payment-flow">4️⃣ Flow الدفع الكامل خطوة بخطوة</h2>
+
+<p>دلوقتي العميل دخل على المتجر، اشترى منتج، ووصل للـ checkout. هنشوف بالظبط بيحصل إيه:</p>
+
+<div class="diagram">
+┌──────────┐         ┌─────────┐         ┌──────────┐         ┌────────┐
+│ Customer │◄──────► │ Shopify │◄──────► │ Your App │◄──────► │ Stripe │
+└──────────┘         └─────────┘         └──────────┘         └────────┘
+     │                    │                    │                   │
+     │ 1. Choose Qumra    │                    │                   │
+     ├───────────────────►│                    │                   │
+     │                    │ 2. POST            │                   │
+     │                    │ /payments/sessions │                   │
+     │                    ├───────────────────►│                   │
+     │                    │                    │ 3. Create         │
+     │                    │                    │ Checkout Session  │
+     │                    │                    ├──────────────────►│
+     │                    │                    │ 4. Stripe URL     │
+     │                    │                    │◄──────────────────┤
+     │                    │ 5. { redirect_url }│                   │
+     │                    │◄───────────────────┤                   │
+     │ 6. Redirect to     │                    │                   │
+     │    Stripe          │                    │                   │
+     │◄───────────────────┤                    │                   │
+     │                                                             │
+     │ 7. Pay with card                                            │
+     ├────────────────────────────────────────────────────────────►│
+     │                                         │ 8. Webhook        │
+     │                                         │◄──────────────────┤
+     │                                         │                   │
+     │                    │ 9. paymentSessionResolve mutation      │
+     │                    │◄────────────────────┤                  │
+     │                    │ 10. Order paid                         │
+     │                    │                     │                  │
+     │ 11. Thank you page │                     │                  │
+     │◄───────────────────┤                     │                  │
+</div>
+
+<h3>الخطوات بالتفصيل</h3>
+
+<div class="flow-step">
+  <div class="step-num">1</div>
+  <div>
+    <b>العميل في checkout</b> ويختار "Qumra" من طرق الدفع.
+    <br><small style="color:#64748b">(ده بيظهر بس لو التاجر مفعّل التطبيق في Settings → Payments)</small>
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">2</div>
+  <div>
+    <b>Shopify يبعت POST request</b> لـ <code>https://your-app.com/payments/sessions</code>
+    <br>
+    <b>Body:</b>
+    <pre>{
+  "id": "shopify_session_id_123",
+  "gid": "gid://shopify/PaymentSession/123",
+  "amount": "100.00",
+  "currency": "USD",
+  "kind": "sale",
+  "customer": { "email": "customer@example.com" },
+  "cancel_url": "https://merchant-store.com/checkouts/...",
+  ...
+}</pre>
+    <b>Headers:</b>
+    <pre>Shopify-Hmac-Sha256: &lt;HMAC of body using API_SECRET&gt;
+Shopify-Shop-Domain: merchant-store.myshopify.com</pre>
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">3</div>
+  <div>
+    <b>تطبيقك (Qumra) يستقبل الـ request</b> ويعمل:
+    <ul>
+      <li>يتحقق من الـ HMAC signature</li>
+      <li>يخزّن الـ PaymentSession في الـ database</li>
+      <li>يكلّم Stripe ويقوله "اعمل Checkout Session بـ $100"</li>
+    </ul>
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">4</div>
+  <div>
+    <b>Stripe يرد على تطبيقك</b> بـ Checkout Session جديد فيه URL آمن:
+    <code>https://checkout.stripe.com/c/pay/cs_test_xxx</code>
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">5</div>
+  <div>
+    <b>تطبيقك يرد على Shopify</b> بـ JSON:
+    <pre>{ "redirect_url": "https://checkout.stripe.com/c/pay/cs_test_xxx" }</pre>
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">6</div>
+  <div>
+    <b>Shopify يحوّل العميل تلقائياً</b> للـ Stripe Checkout URL
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">7</div>
+  <div>
+    <b>العميل يدفع</b> في صفحة Stripe بالكارت بتاعه. كل اللي حصل ده <u>على سيرفرات Stripe</u> — تطبيقك معنش له بيه.
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">8</div>
+  <div>
+    <b>Stripe يبعت Webhook لتطبيقك</b> على <code>/webhooks/stripe</code> بنوع <code>checkout.session.completed</code>
+    <br>تطبيقك يتحقق من Stripe signature ويعرف إن الدفع تمّ.
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">9</div>
+  <div>
+    <b>تطبيقك يكلّم Shopify عن طريق GraphQL</b> ويقول <code>paymentSessionResolve(id: gid)</code>
+    <br>الـ endpoint:
+    <pre>POST https://merchant-store.myshopify.com/payments_apps/api/2025-04/graphql.json
+Authorization: Bearer &lt;Shop Access Token&gt;</pre>
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">10</div>
+  <div>
+    <b>Shopify يحدّث الـ order</b> ويعتبره مدفوع. الـ checkout الـ session بقى status = succeeded.
+  </div>
+</div>
+
+<div class="flow-step">
+  <div class="step-num">11</div>
+  <div>
+    <b>العميل يتحوّل تلقائياً</b> لصفحة "Thank you" بتاعة Shopify. تمّت العملية ✅
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="endpoints">5️⃣ كل Endpoint بالتفصيل</h2>
+
+<details open>
+  <summary><span class="tag tag-post">POST</span> /payments/sessions</summary>
+  <p><b>مين بيكلّمه:</b> Shopify</p>
+  <p><b>متى:</b> لما العميل يختار "Qumra" في checkout</p>
+  <p><b>المتوقع:</b> تطبيقك يرد بـ <code>{ redirect_url }</code></p>
+  <p><b>الكود:</b> <code>app/routes/payments.sessions.tsx</code></p>
+</details>
+
+<details>
+  <summary><span class="tag tag-post">POST</span> /payments/refunds</summary>
+  <p><b>مين بيكلّمه:</b> Shopify</p>
+  <p><b>متى:</b> لما التاجر يعمل refund في Shopify Admin</p>
+  <p><b>المتوقع:</b> تطبيقك يعمل refund في Stripe ويرد لـ Shopify بـ refundSessionResolve</p>
+</details>
+
+<details>
+  <summary><span class="tag tag-post">POST</span> /payments/captures</summary>
+  <p><b>مين بيكلّمه:</b> Shopify</p>
+  <p><b>متى:</b> لو الـ payment kind = authorization (حجز فقط)، والتاجر قرر يسحب فعلاً</p>
+  <p><b>المتوقع:</b> تطبيقك يستدعي Stripe paymentIntent.capture ويرد بـ captureSessionResolve</p>
+</details>
+
+<details>
+  <summary><span class="tag tag-post">POST</span> /payments/voids</summary>
+  <p><b>مين بيكلّمه:</b> Shopify</p>
+  <p><b>متى:</b> لو الـ payment kind = authorization، والتاجر قرر يلغي قبل السحب</p>
+  <p><b>المتوقع:</b> تطبيقك يستدعي Stripe paymentIntent.cancel ويرد بـ voidSessionResolve</p>
+</details>
+
+<details>
+  <summary><span class="tag tag-get">GET</span> /payments/confirm</summary>
+  <p><b>مين بيكلّمه:</b> العميل (browser) بعد ما يدفع في Stripe</p>
+  <p><b>المتوقع:</b> تطبيقك يحوّل العميل لصفحة Thank you بتاعة Shopify</p>
+</details>
+
+<details>
+  <summary><span class="tag tag-post">POST</span> /webhooks/stripe</summary>
+  <p><b>مين بيكلّمه:</b> Stripe</p>
+  <p><b>متى:</b> لما يحصل أي event في Stripe (checkout.session.completed, etc.)</p>
+  <p><b>المتوقع:</b> تطبيقك يتحقق من Stripe signature ويحدّث الـ database + يكلّم Shopify</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="verification">6️⃣ التحقق والأمان</h2>
+
+<p>عندك <b>نوعين تحقق</b> مختلفين — مش لازم تخلطهم:</p>
+
+<h3>أ. HMAC من Shopify</h3>
+<div class="card">
+  <p>كل request جاي من Shopify لتطبيقك بيكون فيه header اسمه <code>Shopify-Hmac-Sha256</code>.</p>
+  <p>القيمة دي = HMAC-SHA256 للـ request body باستخدام <code>SHOPIFY_API_SECRET</code> كمفتاح.</p>
+
+  <p><b>التحقق:</b></p>
+  <pre>const expected = crypto
+  .createHmac("sha256", SHOPIFY_API_SECRET)
+  .update(rawBody, "utf8")
+  .digest("base64");
+
+if (timingSafeEqual(expected, hmacHeader)) {
+  // ✅ Request جاي من Shopify فعلاً
+} else {
+  // ❌ Request مزيّف — ارفضه
+}</pre>
+
+  <p>لو فشل التحقق، تطبيقك يرد بـ <code>401 Unauthorized</code>.</p>
+</div>
+
+<h3>ب. Stripe Webhook Signature</h3>
+<div class="card">
+  <p>كل webhook جاي من Stripe بيكون فيه header اسمه <code>Stripe-Signature</code>.</p>
+  <p>التحقق بيستخدم <code>STRIPE_WEBHOOK_SECRET</code> اللي اتولد لما عملت الـ webhook في Stripe Dashboard.</p>
+
+  <pre>const event = stripe.webhooks.constructEvent(
+  rawBody,
+  request.headers.get("stripe-signature"),
+  STRIPE_WEBHOOK_SECRET
+);</pre>
+
+  <p>لو فشل التحقق، تطبيقك يرد بـ <code>400 Bad Request</code>.</p>
+</div>
+
+<div class="warn">
+  ⚠️ <b>ليه التحقق ده مهم؟</b> لو حد قدر يبعت request مزيّف لتطبيقك بيقول "الـ payment تم"، التطبيق هيقول لـ Shopify إن الـ order مدفوع — والتاجر هيسلّم المنتج <b>من غير ما يقبض فلوس</b>!
+</div>
+
+<!-- ============================================================ -->
+<h2 id="who-confirms">7️⃣ مين بيؤكد الـ Session؟</h2>
+
+<p>سؤالك مهم: <b>تأكيد الـ Payment Session بيتم من Shopify ولا من مين؟</b></p>
+
+<p>الإجابة: <b>من تطبيقك (Qumra)</b>، لكن <b>بناءً على إشارة من Stripe</b>.</p>
+
+<div class="info">
+  <h4>الترتيب الصحيح:</h4>
+  <ol>
+    <li>العميل يدفع في Stripe</li>
+    <li><b>Stripe</b> يقول لتطبيقك "الدفع تم" عبر webhook</li>
+    <li><b>تطبيقك</b> يقول لـ Shopify "أكد الـ session" عبر <code>paymentSessionResolve</code></li>
+    <li><b>Shopify</b> يحدّث الـ order إلى "مدفوع"</li>
+  </ol>
+</div>
+
+<div class="error">
+  ❌ <b>Shopify لا تتأكد من Stripe مباشرة!</b> Shopify ما عندهاش أي علاقة بـ Stripe. هي بتثق في تطبيقك إنه يقولها صح.
+</div>
+
+<table>
+  <tr>
+    <th>الإشارة</th>
+    <th>المرسل</th>
+    <th>المستلم</th>
+    <th>الدلالة</th>
+  </tr>
+  <tr>
+    <td><code>checkout.session.completed</code> webhook</td>
+    <td>Stripe</td>
+    <td>تطبيقك</td>
+    <td>"الدفع تم بنجاح، آخدنا الفلوس"</td>
+  </tr>
+  <tr>
+    <td><code>paymentSessionResolve</code> mutation</td>
+    <td>تطبيقك</td>
+    <td>Shopify</td>
+    <td>"اعتبر الـ order مدفوع"</td>
+  </tr>
+  <tr>
+    <td><code>paymentSessionReject</code> mutation</td>
+    <td>تطبيقك</td>
+    <td>Shopify</td>
+    <td>"الدفع فشل، الـ order يتلغى"</td>
+  </tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="shopify-side">8️⃣ Shopify بتعمل إيه بالظبط؟</h2>
+
+<table>
+  <tr>
+    <th>المرحلة</th>
+    <th>اللي بتعمله Shopify</th>
+  </tr>
+  <tr>
+    <td>تثبيت التطبيق</td>
+    <td>بتصدر Access Token للمتجر</td>
+  </tr>
+  <tr>
+    <td>إعدادات الـ Payments</td>
+    <td>بتعرض "Qumra" كخيار لو التاجر فعّله</td>
+  </tr>
+  <tr>
+    <td>العميل يختار الـ payment</td>
+    <td>تبعت POST <code>/payments/sessions</code> لتطبيقك مع HMAC signature</td>
+  </tr>
+  <tr>
+    <td>تستقبل redirect_url</td>
+    <td>تحوّل العميل للـ URL ده تلقائياً</td>
+  </tr>
+  <tr>
+    <td>تستلم paymentSessionResolve</td>
+    <td>تحدّث الـ order إلى "Paid" وتعرض Thank you page</td>
+  </tr>
+  <tr>
+    <td>التاجر يعمل refund في Admin</td>
+    <td>تبعت POST <code>/payments/refunds</code> لتطبيقك</td>
+  </tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="our-side">9️⃣ تطبيقنا (Qumra) بيعمل إيه؟</h2>
+
+<table>
+  <tr>
+    <th>المهمة</th>
+    <th>التفاصيل</th>
+    <th>الملف</th>
+  </tr>
+  <tr>
+    <td>استقبال طلب دفع جديد</td>
+    <td>التحقق من HMAC، إنشاء Stripe Checkout، تخزين في DB</td>
+    <td><code>payments.sessions.tsx</code></td>
+  </tr>
+  <tr>
+    <td>استقبال webhook من Stripe</td>
+    <td>التحقق من Stripe signature، تحديث DB، استدعاء Shopify mutation</td>
+    <td><code>webhooks.stripe.tsx</code></td>
+  </tr>
+  <tr>
+    <td>إدارة الـ refunds</td>
+    <td>تنفيذ refund في Stripe + إبلاغ Shopify</td>
+    <td><code>payments.refunds.tsx</code></td>
+  </tr>
+  <tr>
+    <td>إدارة الـ captures/voids</td>
+    <td>للحالات اللي فيها authorization منفصل عن capture</td>
+    <td><code>payments.captures.tsx</code> / <code>payments.voids.tsx</code></td>
+  </tr>
+  <tr>
+    <td>تخزين كل عملية</td>
+    <td>جدول <code>PaymentSession</code> في SQLite</td>
+    <td><code>prisma/schema.prisma</code></td>
+  </tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="data-flow">🔟 الـ Data Flow وأين تُخزَّن المعلومات</h2>
+
+<table>
+  <tr>
+    <th>المعلومة</th>
+    <th>مكان التخزين</th>
+    <th>المتاح للقراءة</th>
+  </tr>
+  <tr>
+    <td>كارت الائتمان</td>
+    <td>Stripe (سيرفرات Stripe بس)</td>
+    <td>Stripe فقط</td>
+  </tr>
+  <tr>
+    <td>إيميل العميل</td>
+    <td>Shopify + تطبيقك + Stripe</td>
+    <td>الثلاثة</td>
+  </tr>
+  <tr>
+    <td>مبلغ الدفع</td>
+    <td>Shopify + تطبيقك + Stripe</td>
+    <td>الثلاثة</td>
+  </tr>
+  <tr>
+    <td>Order details</td>
+    <td>Shopify فقط</td>
+    <td>Shopify (تطبيقك يقدر يقرأها لو طلب)</td>
+  </tr>
+  <tr>
+    <td>Stripe PaymentIntent ID</td>
+    <td>Stripe + تطبيقك</td>
+    <td>تطبيقك يخزّنه للـ refunds</td>
+  </tr>
+  <tr>
+    <td>Shop Access Token</td>
+    <td>تطبيقك (DB)</td>
+    <td>تطبيقك بس</td>
+  </tr>
+  <tr>
+    <td>Stripe Secret Key</td>
+    <td>تطبيقك (env)</td>
+    <td>تطبيقك بس</td>
+  </tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="prod-vs-dev">1️⃣1️⃣ الفرق بين Development و Production</h2>
+
+<table>
+  <tr>
+    <th></th>
+    <th>Development (محلي)</th>
+    <th>Production</th>
+  </tr>
+  <tr>
+    <td>URL التطبيق</td>
+    <td>Cloudflare tunnel (بيتغير كل restart)</td>
+    <td>URL ثابت (مثلاً qumra.app)</td>
+  </tr>
+  <tr>
+    <td>Stripe keys</td>
+    <td>Test keys (sk_test_...)</td>
+    <td>Live keys (sk_live_...)</td>
+  </tr>
+  <tr>
+    <td>Database</td>
+    <td>SQLite محلي (dev.sqlite)</td>
+    <td>PostgreSQL أو غيرها</td>
+  </tr>
+  <tr>
+    <td>Hosting</td>
+    <td>جهازك (`shopify app dev`)</td>
+    <td>Heroku / Fly.io / Railway / VPS</td>
+  </tr>
+  <tr>
+    <td>HMAC bypass</td>
+    <td>✅ مسموح لاختبار</td>
+    <td>❌ ممنوع تماماً</td>
+  </tr>
+  <tr>
+    <td>Shopify Payments Partner approval</td>
+    <td>❌ مش لازم</td>
+    <td>✅ <b>لازم</b></td>
+  </tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="faq">1️⃣2️⃣ أسئلة شائعة</h2>
+
+<details>
+  <summary>❓ التاجر بيدفع لـ Qumra ولا لـ Stripe؟</summary>
+  <p>التاجر <b>بيستلم</b> الفلوس في حساب Stripe بتاع <b>Qumra</b> (تطبيقك). بعدين تطبيقك بيحوّلها له (لازم تكون داخل Stripe Connect لو ده موديل البزنس).</p>
+</details>
+
+<details>
+  <summary>❓ لو الـ webhook من Stripe ضاع، إيه اللي يحصل؟</summary>
+  <p>Stripe بيحاول يبعتها تاني (retries حتى 3 أيام). لو لسه ضاع، تطبيقك يقدر يستعلم Stripe دورياً (polling) أو ينتظر اتصال التاجر.</p>
+</details>
+
+<details>
+  <summary>❓ Shopify بتدفع لمين؟</summary>
+  <p>Shopify <b>ما بتدفعش</b> لحد. هي بس بتنسّق العملية. الفلوس بتروح مباشرة من كارت العميل لـ Stripe.</p>
+</details>
+
+<details>
+  <summary>❓ لو الـ Cloudflare tunnel اتقفل وأنا في وسط عملية دفع؟</summary>
+  <p>العميل هيقدر يكمّل الدفع في Stripe، بس Stripe ما يقدرش يبعت webhook لتطبيقك. لما الـ tunnel يرجع، Stripe يحاول يبعت تاني (retries).</p>
+</details>
+
+<details>
+  <summary>❓ ليه محتاج Shopify Payments Partner approval؟</summary>
+  <p>عشان التطبيقات اللي بتلمس فلوس الناس <b>خطر عالي</b>. Shopify بتراجع شركتك، documentation، uptime، PCI compliance، إلخ. بدون الموافقة، التطبيق مش هيظهر كخيار دفع لأي تاجر.</p>
+</details>
+
+<details>
+  <summary>❓ هل التطبيق يقدر يقبض فلوس من غير Stripe؟</summary>
+  <p>أيوة، نظرياً. ممكن تربط Paymob، Fawry، PayTabs، PayPal، أو أي gateway تاني. كل واحد عنده SDK مختلف وبدل Stripe Checkout هتعمل Paymob Checkout مثلاً.</p>
+</details>
+
+<details>
+  <summary>❓ الـ Access Token بيتغير؟</summary>
+  <p>لأ، بيفضل ثابت لحد ما التاجر يلغي تثبيت التطبيق. لكن في "online tokens" بتنتهي بعد 24 ساعة لاستخدامات معينة. اللي بنستخدمه هنا offline token دائم.</p>
+</details>
+
+<details>
+  <summary>❓ هل ممكن نخزّن كروت العميل؟</summary>
+  <p><b>لأ في تطبيقك أبداً.</b> ده بيحتاج PCI DSS Level 1 compliance — مكلّف ومعقّد. Stripe بتعمل ده لينا (بتديك customer ID تخزّنه وتستخدمه لاحقاً).</p>
+</details>
+
+<hr style="margin: 40px 0; border-color: #e2e8f0;">
+
+<p style="text-align: center; color: #64748b; font-size: 0.9em;">
+  📝 الدليل ده بيغطّي الـ flow كامل لـ Qumra Payment App<br>
+  لو في تفاصيل تانية محتاج شرحها، قولّي.
+</p>
+
+</body>
+</html>
